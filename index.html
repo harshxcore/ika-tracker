@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IKA Tracker — Live $IKA Token Data on Sui</title>
+  <meta name="description" content="Track $IKA token holders, price, and market data on the Sui blockchain. Live data powered by SuiVision.xyz." />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0a0b14" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <style>
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: #0a0b14;
+      color: #f1f5f9;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>" />
+  <script>
+    (function () {
+      var STORAGE_KEY = 'ika.activeTab';
+      var VALID_TABS = { tracker: true, analytics: true };
+      var hashTab = window.location.hash.replace('#', '').trim();
+      var initialTab = VALID_TABS[hashTab] ? hashTab : '';
+
+      if (!initialTab) {
+        try {
+          var storedTab = window.localStorage.getItem(STORAGE_KEY);
+          if (VALID_TABS[storedTab]) {
+            initialTab = storedTab;
+          }
+        } catch (_) {}
+      }
+
+      if (!initialTab) {
+        initialTab = 'tracker';
+      }
+
+      document.documentElement.setAttribute('data-initial-tab', initialTab);
+      document.documentElement.setAttribute('data-tab-boot', '1');
+      document.documentElement.setAttribute('data-page-boot', '1');
+      document.documentElement.setAttribute('data-app-loading', '1');
+      window.setTimeout(function () {
+        document.documentElement.removeAttribute('data-app-loading');
+      }, 12000);
+    })();
+  </script>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ═══ Header ═══ -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo-area">
+          <img id="token-logo" class="token-logo" src="https://coin-images.coingecko.com/coins/images/67598/large/ika.jpg?1753770879" width="48" height="48" alt="IKA" />
+          <div class="token-info">
+            <h1 id="token-name">Ika</h1>
+          </div>
+        </div>
+      </div>
+      <div class="nav-tabs header-nav-tabs">
+        <button class="nav-tab active" data-tab="tracker">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          Token Tracker
+        </button>
+        <button class="nav-tab" data-tab="analytics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Mainnet S1
+        </button>
+      </div>
+      <div class="header-right">
+        <div class="connection-badge">
+          <span id="connection-dot" class="conn-dot connected"></span>
+          <span id="connection-text">Connecting...</span>
+        </div>
+        <div id="refresh-indicator"></div>
+        <a id="suivision-link" href="https://suivision.xyz" target="_blank" rel="noopener" class="suivision-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          View on SuiVision
+        </a>
+      </div>
+    </header>
+    
+
+    <div class="tab-content-container">
+      <!-- === TAB 1: TRACKER === -->
+      <div id="tab-tracker" class="tab-pane">
+    <!-- ═══ Price Hero ═══ -->
+    <div class="price-hero">
+      <div>
+        <div class="price-label">IKA Price</div>
+        <div id="price-value" style="font-size:3rem;font-weight:900;font-family:'JetBrains Mono',monospace;">—</div>
+      </div>
+      <span id="price-change" class="price-change">—</span>
+      <div class="price-meta">
+        <div id="last-updated" style="font-size:0.7rem;color:var(--text-muted);">Loading...</div>
+      </div>
+    </div>
+
+    <!-- ═══ Stats Grid ═══ -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Market Cap</div>
+        <div id="stat-mcap" class="stat-value">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">24h Volume</div>
+        <div id="stat-volume" class="stat-value">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Circulating Supply</div>
+        <div id="stat-supply" class="stat-value">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">24h High</div>
+        <div id="stat-high" class="stat-value">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">24h Low</div>
+        <div id="stat-low" class="stat-value">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">All-Time High</div>
+        <div id="stat-ath" class="stat-value">—</div>
+      </div>
+    </div>
+
+    <!-- ═══ Top Holders ═══ -->
+    <section class="holders-section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+            <path d="M16 3.13a4 4 0 010 7.75"/>
+          </svg>
+          Top IKA Holders
+        </h2>
+        <div class="section-header-right">
+          <span id="total-holders-count" class="section-badge">Loading...</span>
+          <span id="holders-source-badge" class="section-badge">Connecting source...</span>
+        </div>
+      </div>
+      <div class="holders-search-bar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="holder-search" type="text" placeholder="Search by address or exchange name..." autocomplete="off" />
+        <button id="holder-search-clear" class="holders-search-clear" type="button" aria-label="Clear search">Clear</button>
+      </div>
+      <div class="holders-table-wrapper">
+        <table class="holders-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Address</th>
+              <th>Balance</th>
+              <th>Share</th>
+              <th>USD Value</th>
+            </tr>
+          </thead>
+          <tbody id="holders-tbody">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination-wrapper" style="display:none;" id="pagination-wrapper">
+        <div class="pag-info">
+          Showing <span id="pag-showing-start">1</span>&ndash;<span id="pag-showing-end">20</span> of <span id="pag-total">27,170</span>
+        </div>
+        <div class="pag-controls">
+          <button id="pag-prev" class="pag-btn pag-nav">&lt; Prev</button>
+          <div id="pag-numbers" class="pag-numbers-container">
+            <!-- Injected by JS -->
+          </div>
+          <button id="pag-next" class="pag-btn pag-nav">Next &gt;</button>
+          <div class="pag-goto">
+            <span>Go to</span>
+            <input type="number" id="pag-goto-input" min="1" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Token Distribution ═══ -->
+    <section class="dist-section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+            <path d="M2 12h20"/>
+          </svg>
+          Token Distribution
+        </h2>
+        <a href="https://suivision.xyz/coin/0x7262fb2f7a3a14c888c438a3cd9b912469a58cf60f367352c46584262e8299aa::ika::IKA" target="_blank" rel="noopener" class="section-badge" style="text-decoration:none;cursor:pointer;">
+          View on SuiVision →
+        </a>
+      </div>
+      <div class="dist-grid-wrapper">
+        <div id="distribution-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+      </div> <!-- End tab-tracker -->
+
+      <!-- === TAB 2: ANALYTICS === -->
+      <div id="tab-analytics" class="tab-pane">
+        <div class="analytics-header">
+          <div class="ah-left">
+            <h2>Mainnet S1</h2>
+            <div class="ah-subtitle">IKA &amp; ISUI staking metrics &middot; Sui ecosystem &middot; <span id="analytics-time">Mar 24, 12:49 AM UTC</span></div>
+          </div>
+          <button class="refresh-data-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            Refresh Data
+          </button>
+        </div>
+        
+        <h3 class="analytics-section-title">STAKING OVERVIEW</h3>
+        <div class="analytics-grid">
+          <!-- Card 1 -->
+          <div class="a-card glow-pink">
+            <div class="a-card-header">
+              <span class="a-card-title">TOTAL IKA STAKED</span>
+              <div class="a-icon-wrapper pink-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></div>
+            </div>
+            <div class="a-card-value">221.64M IKA</div>
+          </div>
+
+          <div class="a-card">
+            <div class="a-card-header">
+              <span class="a-card-title">LOCKED NFTS</span>
+              <div class="a-icon-wrapper yellow-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+            </div>
+            <div class="a-card-value" style="color: #f1f5f9;">7.26K</div>
+            <div class="a-card-sub">active staking positions</div>
+          </div>
+          <!-- Card 4 -->
+          <div class="a-card">
+            <div class="a-card-header">
+              <span class="a-card-title">UNLOCKED NFTS</span>
+              <div class="a-icon-wrapper green-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg></div>
+            </div>
+            <div class="a-card-value" style="color: #f1f5f9;">2.64K</div>
+            <div class="a-card-sub">completed positions</div>
+          </div>
+          <!-- Card 5 -->
+          <div class="a-card">
+            <div class="a-card-header">
+              <span class="a-card-title">TOTAL STAKING NFTS</span>
+              <div class="a-icon-wrapper cyan-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></div>
+            </div>
+            <div class="a-card-value" style="color: #f1f5f9;">9.90K</div>
+            <div class="a-card-sub">all-time minted</div>
+          </div>
+          <!-- Card 6 -->
+          <div class="a-card">
+            <div class="a-card-header">
+              <span class="a-card-title">UNIQUE STAKING WALLETS</span>
+              <div class="a-icon-wrapper blue-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+            </div>
+            <div class="a-card-value" style="color: #f1f5f9;">5.88K</div>
+          </div>
+          <!-- Card 7 -->
+          <div class="a-card glow-pink">
+            <div class="a-card-header">
+              <span class="a-card-title">TOTAL DRIZZLETS EARNED</span>
+              <div class="a-icon-wrapper pink-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg></div>
+            </div>
+            <div class="a-card-value">12.453B</div>
+          </div>
+          <!-- Card 8 -->
+          <div class="a-card">
+            <div class="a-card-header">
+              <span class="a-card-title">SEASON FORECAST (45D)</span>
+              <div class="a-icon-wrapper green-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg></div>
+            </div>
+            <div class="a-card-value" style="color: #f1f5f9;">17.126B</div>
+            <div class="a-card-sub">est. season end projection</div>
+          </div>
+        </div>
+
+        <h3 class="analytics-section-title">DISTRIBUTION & COMMUNITY</h3>
+        <div class="dist-layout-row hidden" style="display: none;">
+          <!-- Hidden Drizzlet Card as requested -->
+          <div class="drizzlet-dist-card">
+          </div>
+        </div>
+
+        <div class="three-col-row" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px; align-items: stretch;">
+          
+          <!-- Box 1: Lock Distribution -->
+          <div class="lock-dist-card" style="margin: 0; display: flex; flex-direction: column;">
+             <div class="dd-header">
+               <div class="dd-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Lock Distribution</div>
+             </div>
+             <div class="lock-rows" style="flex: 1;">
+               <div class="lock-row">
+                 <div class="lr-head">
+                   <div class="lr-name" style="color: #f43f5e;">Season Lock</div>
+                   <div class="lr-rate">~ 5x rate</div>
+                 </div>
+                 <div class="lr-bar-bg"><div class="lr-bar-fill" style="width: 93%; background: #f43f5e; box-shadow: 0 0 10px #f43f5e80;"></div></div>
+                 <div class="lr-foot">
+                   <div class="lr-pct" style="color: #f43f5e; background: #f43f5e20;">93%</div>
+                   <div class="lr-nfts">6,104 NFTs</div>
+                   <div class="lr-amt">189.17M IKA</div>
+                 </div>
+               </div>
+               
+               <div class="lock-row">
+                 <div class="lr-head">
+                   <div class="lr-name" style="color: #00e5ff;">1 Day Lock</div>
+                   <div class="lr-rate">~ 1x rate</div>
+                 </div>
+                 <div class="lr-bar-bg"><div class="lr-bar-fill" style="width: 2%; background: #00e5ff;"></div></div>
+                 <div class="lr-foot">
+                   <div class="lr-pct" style="color: #00e5ff; background: #00e5ff20;">2%</div>
+                   <div class="lr-nfts">153 NFTs</div>
+                   <div class="lr-amt">777.86K IKA</div>
+                 </div>
+               </div>
+               
+               <div class="lock-row">
+                 <div class="lr-head">
+                   <div class="lr-name" style="color: #a855f7;">7 Day Lock</div>
+                   <div class="lr-rate">~ 2x rate</div>
+                 </div>
+                 <div class="lr-bar-bg"><div class="lr-bar-fill" style="width: 1%; background: #a855f7;"></div></div>
+                 <div class="lr-foot">
+                   <div class="lr-pct" style="color: #a855f7; background: #a855f720;">0%</div>
+                   <div class="lr-nfts">26 NFTs</div>
+                   <div class="lr-amt">3.69M IKA</div>
+                 </div>
+               </div>
+               
+               <div class="lock-row">
+                 <div class="lr-head">
+                   <div class="lr-name" style="color: #22c55e;">30 Day Lock</div>
+                   <div class="lr-rate">~ 3x rate</div>
+                 </div>
+                 <div class="lr-bar-bg"><div class="lr-bar-fill" style="width: 4%; background: #22c55e;"></div></div>
+                 <div class="lr-foot">
+                   <div class="lr-pct" style="color: #22c55e; background: #22c55e20;">4%</div>
+                   <div class="lr-nfts">254 NFTs</div>
+                   <div class="lr-amt">28.00M IKA</div>
+                 </div>
+               </div>
+             </div>
+          </div>
+
+          <!-- Box 2: NFT Reveals -->
+          <div class="comm-card" style="margin: 0; display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="cc-header">
+              <div class="cc-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg> NFT Reveals</div>
+            </div>
+            <div class="cc-stat-block">
+              <div class="csb-left"><div class="csb-label">NFTs Revealed</div><div class="csb-sub">total Squid Maiden reveals</div></div>
+              <div class="csb-val" style="color: #f59e0b;">5,764</div>
+            </div>
+            <div class="cc-stat-block">
+              <div class="csb-left"><div class="csb-label">Unique Wallets</div><div class="csb-sub">wallets that revealed</div></div>
+              <div class="csb-val" style="color: #00e5ff;">4,130</div>
+            </div>
+            <div class="cc-stat-block">
+              <div class="csb-left"><div class="csb-label" style="color: #f43f5e;">Drizzlets Earned</div><div class="csb-sub">from NFT reveals</div></div>
+              <div class="csb-val" style="color: #f43f5e;">128.02M</div>
+            </div>
+            <div class="cc-stat-block" style="border-bottom:none;">
+              <div class="csb-left"><div class="csb-label">Avg per Reveal</div><div class="csb-sub">drizzlets per NFT</div></div>
+              <div class="csb-val" style="color: #10b981;">22,210</div>
+            </div>
+          </div>
+
+          <!-- Box 3: Riddle Pools -->
+          <div class="comm-card" style="margin: 0; display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="cc-header">
+               <div class="cc-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M16 13H8"></path><path d="M16 17H8"></path><path d="M10 9H8"></path></svg> Riddle Pools</div>
+              <div class="cc-subtitle">Total Prize<br/><strong style="color: #f59e0b;">4.37M IKA</strong></div>
+            </div>
+            <div class="riddle-boxes">
+              <div class="rbox"><div class="rb-label">Riddle 1</div><div class="rb-val">1.87M</div><div class="rb-sub">IKA</div></div>
+              <div class="rbox"><div class="rb-label">Riddle 2</div><div class="rb-val">1.29M</div><div class="rb-sub">IKA</div></div>
+              <div class="rbox"><div class="rb-label">Riddle 3</div><div class="rb-val">1.21M</div><div class="rb-sub">IKA</div></div>
+            </div>
+            <div class="cc-row underline"><span class="cc-label">Total Submissions</span><span class="cc-val">19,854</span></div>
+            <div class="cc-row"><span class="cc-label">Riddle 1 <span class="dim">— Solved by</span></span><span class="cc-val"><span class="dim">87.1%</span> <strong style="color:#10b981;">871 wallets</strong></span></div>
+            <div class="cc-row"><span class="cc-label">Riddle 2 <span class="dim">— Solved by</span></span><span class="cc-val"><span class="dim">86.8%</span> <strong style="color:#3b82f6;">868 wallets</strong></span></div>
+            <div class="cc-row" style="border-bottom:none;"><span class="cc-label">Riddle 3 <span class="dim">— Solved by</span></span><span class="cc-val"><span class="dim" style="font-size:0.7rem;text-transform:lowercase;">unsolved</span> <strong style="color:#f59e0b;">0 wallets</strong></span></div>
+          </div>
+          
+        </div>
+
+        <h3 class="analytics-section-title" style="margin-top: 32px;">SEASON 1 WALLET SEARCH <span style="font-size: 0.8rem; color: #f59e0b; margin-left: 10px; text-transform: lowercase;">(underconstruction)</span></h3>
+        <section class="wallet-search-card">
+          <div class="wallet-search-head">
+            <div class="wallet-search-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              Search Wallet Stats
+            </div>
+            <div id="season-wallet-status" class="wallet-search-status">Enter a Sui wallet address</div>
+          </div>
+
+          <div class="wallet-search-input-row">
+            <input
+              id="season-wallet-input"
+              type="text"
+              autocomplete="off"
+              placeholder="0x... (wallet address)"
+            />
+            <button id="season-wallet-search-btn" type="button">Search</button>
+            <button id="season-wallet-clear-btn" type="button" class="secondary">Clear</button>
+          </div>
+
+          <div id="season-wallet-result" class="wallet-search-result hidden">
+            <div class="wallet-search-address">
+              Wallet:
+              <a id="season-wallet-address" href="https://suivision.xyz" target="_blank" rel="noopener">--</a>
+            </div>
+            <div class="wallet-result-grid">
+              <div class="wallet-result-item">
+                <div class="wallet-result-label">Total IKA Staked</div>
+                <div id="season-wallet-staked" class="wallet-result-value">--</div>
+                <div class="wallet-result-sub">from active Season 1 lock balances</div>
+              </div>
+              <div class="wallet-result-item">
+                <div class="wallet-result-label">Total Drizzlets Earned</div>
+                <div id="season-wallet-drizzlets" class="wallet-result-value pink">--</div>
+                <div class="wallet-result-sub">from Mainnet Tasks: Season 1</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div> <!-- End tab-analytics -->
+    </div> <!-- End tab-content-container -->
+
+    <!-- ═══ Footer ═══ -->
+    <footer class="footer">
+      <div class="footer-user">
+        <img src="/harsh-raj.jpg" alt="Harsh raj" class="footer-profile-pic" />
+        <span class="footer-user-name">Harsh raj</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://ika.xyz" target="_blank" rel="noopener">IKA Network</a>
+        <a href="https://suivision.xyz" target="_blank" rel="noopener">SuiVision</a>
+        <a href="https://sui.io" target="_blank" rel="noopener">Sui Blockchain</a>
+      </div>
+    </footer>
+
+  </div>
+
+  <div id="global-tooltip" class="global-tooltip">
+    <div class="gt-label" id="gt-label">Unlocked IKA</div>
+    <div class="gt-val" id="gt-val">--</div>
+    <div class="gt-sub" id="gt-sub">--% of total</div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

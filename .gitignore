@@ -1,0 +1,14 @@
+node_modules
+.env
+dist
+*.log
+*.zip
+*.json
+!package.json
+!package-lock.json
+!ids.json
+out.txt
+wal-output.txt
+ika.html
+vercel.html
+public/harsh-raj.jpg
